@@ -915,7 +915,6 @@ const OrganizerTotalSalesData = async (req, res) => {
     const organizerEventFilterQuery = {
       $or: [
         { "EventOrganizers.organizer_id": organizer_id },
-        { createduser_id: organizer_id },
       ],
     };
 
@@ -1017,7 +1016,6 @@ const getOrganizerSalesData = async (req, res) => {
     const organizerEventFilterQuery = {
       $or: [
         { "EventOrganizers.organizer_id": organizer_id },
-        { createduser_id: organizer_id },
       ],
     };
 

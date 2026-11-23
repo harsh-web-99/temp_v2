@@ -2858,7 +2858,7 @@ const getEventsByEventNameSearch = async (req, res) => {
       [AdminRoles.Organizer]: {
         $or: [
           { "EventOrganizers.organizer_id": user_id },
-          { createduser_id: user_id },
+          { createduser_id: user_id, "EventOrganizers.organizer_id": user_id },
         ],
         EventName: { $regex: new RegExp(trimmedSearchKeyWord, "i") },
         EventStatus: Event_Status,
@@ -3172,7 +3172,7 @@ const getAllEvents = async (req, res) => {
                   { "EventOrganizers.organizer_id": user_id },
                 ],
               },
-              { createduser_id: user_id },
+              { createduser_id: user_id, "EventOrganizers.organizer_id": user_id },
             ],
           },
         ],
@@ -3410,6 +3410,8 @@ const getDraftEvents = async (req, res) => {
           baseQuery,
           {
             createduser_id: user_id,
+            // Removed organizers no longer see the event
+            "EventOrganizers.organizer_id": user_id,
             EventStatus: EventStatus.Draft,
           },
         ],
@@ -3548,7 +3550,7 @@ const getReviewEvents = async (req, res) => {
           {
             $or: [
               { "EventOrganizers.organizer_id": user_id },
-              { createduser_id: user_id },
+              { createduser_id: user_id, "EventOrganizers.organizer_id": user_id },
             ],
             EventStatus: EventStatus.InReview,
           },
@@ -3698,7 +3700,7 @@ const getPublishEvents = async (req, res) => {
           {
             $or: [
               { "EventOrganizers.organizer_id": user_id },
-              { createduser_id: user_id },
+              { createduser_id: user_id, "EventOrganizers.organizer_id": user_id },
             ],
             EventStatus: EventStatus.Published,
           },
@@ -3849,7 +3851,7 @@ const getCompletedEvents = async (req, res) => {
           {
             $or: [
               { "EventOrganizers.organizer_id": user_id },
-              { createduser_id: user_id },
+              { createduser_id: user_id, "EventOrganizers.organizer_id": user_id },
             ],
             EventStatus: EventStatus.Completed,
           },
@@ -4001,7 +4003,7 @@ const getRejectedEvents = async (req, res) => {
           {
             $or: [
               { "EventOrganizers.organizer_id": user_id },
-              { createduser_id: user_id },
+              { createduser_id: user_id, "EventOrganizers.organizer_id": user_id },
             ],
             EventStatus: EventStatus.ReviewRejected,
           },
@@ -4174,7 +4176,7 @@ const getAllPaginatedEvents = async (req, res) => {
                   { "EventOrganizers.organizer_id": user_id },
                 ],
               },
-              { createduser_id: user_id },
+              { createduser_id: user_id, "EventOrganizers.organizer_id": user_id },
             ],
           },
         ],
@@ -4445,6 +4447,8 @@ const getPaginatedDraftEvents = async (req, res) => {
           baseQuery,
           {
             createduser_id: user_id,
+            // Removed organizers no longer see the event
+            "EventOrganizers.organizer_id": user_id,
             EventStatus: EventStatus.Draft,
           },
         ],
@@ -4600,7 +4604,7 @@ const getPaginatedReviewEvents = async (req, res) => {
           {
             $or: [
               { "EventOrganizers.organizer_id": user_id },
-              { createduser_id: user_id },
+              { createduser_id: user_id, "EventOrganizers.organizer_id": user_id },
             ],
             EventStatus: EventStatus.InReview,
           },
@@ -4768,7 +4772,7 @@ const getPaginatedPublishEvents = async (req, res) => {
           {
             $or: [
               { "EventOrganizers.organizer_id": user_id },
-              { createduser_id: user_id },
+              { createduser_id: user_id, "EventOrganizers.organizer_id": user_id },
             ],
             EventStatus: EventStatus.Published,
           },
@@ -4943,7 +4947,7 @@ const getPaginatedCompletedEvents = async (req, res) => {
           {
             $or: [
               { "EventOrganizers.organizer_id": user_id },
-              { createduser_id: user_id },
+              { createduser_id: user_id, "EventOrganizers.organizer_id": user_id },
             ],
             EventStatus: EventStatus.Completed,
           },
@@ -5112,7 +5116,7 @@ const getPaginatedRejectedEvents = async (req, res) => {
           {
             $or: [
               { "EventOrganizers.organizer_id": user_id },
-              { createduser_id: user_id },
+              { createduser_id: user_id, "EventOrganizers.organizer_id": user_id },
             ],
             EventStatus: EventStatus.ReviewRejected,
           },
@@ -5460,7 +5464,7 @@ const getEventsByNameandDateTime = async (req, res) => {
                   { "EventOrganizers.organizer_id": user_id },
                 ],
               },
-              { createduser_id: user_id },
+              { createduser_id: user_id, "EventOrganizers.organizer_id": user_id },
             ],
           },
         ],
@@ -5629,7 +5633,7 @@ const getVenueCitiesandPromoterDataforEvents = async (req, res) => {
                   { "EventOrganizers.organizer_id": user_id },
                 ],
               },
-              { createduser_id: user_id },
+              { createduser_id: user_id, "EventOrganizers.organizer_id": user_id },
             ],
           },
         ],

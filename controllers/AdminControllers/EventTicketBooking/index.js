@@ -1284,7 +1284,6 @@ const getPromoterLatestBookingsForSuperAdminOrganizer = async (req, res) => {
       const eventFilterQuery = {
         $or: [
           { "EventOrganizers.organizer_id": organizer_id },
-          { createduser_id: organizer_id },
         ],
         EventStatus: { $in: [EventStatus.Completed, EventStatus.Published] },
       };
@@ -1639,7 +1638,6 @@ const downloadPromoterLatestBookingsForSuperAdminOrganizer = async (
       const eventFilterQuery = {
         $or: [
           { "EventOrganizers.organizer_id": organizer_id },
-          { createduser_id: organizer_id },
         ],
         EventStatus: { $in: [EventStatus.Completed, EventStatus.Published] },
       };
@@ -1984,7 +1982,6 @@ const getOnlineLatestBookingsForSuperAdminOrganizer = async (req, res) => {
       const eventFilterQuery = {
         $or: [
           { "EventOrganizers.organizer_id": organizer_id },
-          { createduser_id: organizer_id },
         ],
         EventStatus: { $in: [EventStatus.Completed, EventStatus.Published] },
       };
@@ -2347,7 +2344,6 @@ const downloadExcelOnlineLatestBookingsForSuperAdminOrganizer = async (
       const eventFilterQuery = {
         $or: [
           { "EventOrganizers.organizer_id": organizer_id },
-          { createduser_id: organizer_id },
         ],
         EventStatus: { $in: [EventStatus.Completed, EventStatus.Published] },
       };
@@ -2710,7 +2706,6 @@ const getAllLatestBookingsForSuperAdminOrganizer = async (req, res) => {
       const eventFilterQuery = {
         $or: [
           { "EventOrganizers.organizer_id": organizer_id },
-          { createduser_id: organizer_id },
         ],
         EventStatus: { $in: [EventStatus.Completed, EventStatus.Published] },
       };
@@ -3038,7 +3033,6 @@ const downloadExcelAllLatestBookingsForSuperAdminOrganizer = async (
       const eventFilterQuery = {
         $or: [
           { "EventOrganizers.organizer_id": organizer_id },
-          { createduser_id: organizer_id },
         ],
         EventStatus: { $in: [EventStatus.Completed, EventStatus.Published] },
       };
