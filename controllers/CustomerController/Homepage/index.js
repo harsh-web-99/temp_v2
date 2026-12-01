@@ -1,7 +1,7 @@
 import { getHomePageBannerSliderDataService } from "../../../services/HomeBannerSliderServices.js";
 import sendResponse from "../../../helpers/sendResponse.js";
 import { Status } from "../../../helpers/Enum.js";
-import { WebsiteCommonEventFilterQuery } from "../../../services/EventServices.js";
+import { WebsiteListingEventFilterQuery } from "../../../services/EventServices.js";
 import { Venue, Event } from "../../../models/AllModels.js";
 
 const getAllBannerSliderData = async (req, res) => {
@@ -41,7 +41,7 @@ const searchEventsVenues = async (req, res) => {
     const trimmedSearchKeyWord = search_keyword.trim();
 
     let EventFilterfilterQuery = {
-      ...WebsiteCommonEventFilterQuery,
+      ...WebsiteListingEventFilterQuery,
       EventName: { $regex: new RegExp(trimmedSearchKeyWord, "i") },
     };
 

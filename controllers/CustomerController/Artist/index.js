@@ -7,7 +7,7 @@ import {
 import {
   getEventDataService,
   getFormattedEventCardData,
-  WebsiteCommonEventFilterQuery,
+  WebsiteListingEventFilterQuery,
 } from "../../../services/EventServices.js";
 import { getUpcomingEventIds } from "../../../services/EventDateTimeServices.js";
 import { Status } from "../../../helpers/Enum.js";
@@ -107,7 +107,7 @@ const getEventsByArtist = async (req, res) => {
     const EventFilterQuery = {
       "EventArtist.artist_id": artist_id,
       // _id: { $in: EventIds },
-      ...WebsiteCommonEventFilterQuery,
+      ...WebsiteListingEventFilterQuery,
     };
 
     const currentArtistEvents = await getEventDataService(EventFilterQuery);

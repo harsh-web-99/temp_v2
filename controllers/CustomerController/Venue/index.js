@@ -6,7 +6,7 @@ import sendResponse from "../../../helpers/sendResponse.js";
 import {
   getFormattedEventCardData,
   getEventDataService,
-  WebsiteCommonEventFilterQuery,
+  WebsiteListingEventFilterQuery,
 } from "../../../services/EventServices.js";
 import { getUpcomingEventIds } from "../../../services/EventDateTimeServices.js";
 import { Status } from "../../../helpers/Enum.js";
@@ -108,7 +108,7 @@ const getVenueEvents = async (req, res) => {
     let EventFilterfilterQuery = {
       // _id: { $in: EventIds },
       venue_id: venue_id,
-      ...WebsiteCommonEventFilterQuery,
+      ...WebsiteListingEventFilterQuery,
     };
 
     const VenueEvents = await getEventDataService(EventFilterfilterQuery);

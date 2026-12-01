@@ -6,7 +6,7 @@ import {
 import {
   getFormattedEventCardData,
   getEventDataService,
-  WebsiteCommonEventFilterQuery,
+  WebsiteListingEventFilterQuery,
 } from "../../../services/EventServices.js";
 import {
   getUpcomingEventIds,
@@ -121,7 +121,7 @@ const getCategoryEvents = async (req, res) => {
     let EventFilterfilterQuery = {
       "EventCategories.category_id": category_id,
       // _id: { $in: EventIds },
-      ...WebsiteCommonEventFilterQuery,
+      ...WebsiteListingEventFilterQuery,
     };
 
     if (LanguageName) {

@@ -73,6 +73,9 @@ const EventSchema = new mongoose.Schema({
   EventTour_id: { type: String, index: true },
   EventCarouselImages: [ImagesSchema],
   EventVisibility: { type: Number, required: true },
+  // Unlisted events are hidden from every public listing/search on the website
+  // but stay reachable (details, tickets, booking) via a direct link with the event id
+  IsUnlistedEvent: { type: Boolean, default: false },
   EventType: { type: Number, required: true },
   BookingPhoneNumber: { type: Number },
   WhatsAppPhoneNumber: { type: Number },

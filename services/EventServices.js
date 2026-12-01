@@ -516,6 +516,15 @@ const WebsiteCommonEventFilterQuery = {
   EventIsEnableOrDisable: EventEnableDisableStatus.Enable,
 };
 
+// Use for website listings/search/suggestions. Excludes unlisted events
+// ($ne: true also matches old events that don't have the field).
+// By-id routes (details, tickets, booking) keep using WebsiteCommonEventFilterQuery
+// so an unlisted event still works through a direct link.
+const WebsiteListingEventFilterQuery = {
+  ...WebsiteCommonEventFilterQuery,
+  IsUnlistedEvent: { $ne: true },
+};
+
 const formatEventDataforDetailsPage = async (EventData) => {
   const EventId = EventData._doc._id;
   const category_id = EventData._doc.EventCategories[0]._doc.category_id;
@@ -652,5 +661,6 @@ export {
   getFormattedEventCardData,
   getformattedEventDataForScannerUser,
   WebsiteCommonEventFilterQuery,
+  WebsiteListingEventFilterQuery,
   formatEventDataforDetailsPage,
 };

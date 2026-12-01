@@ -14,6 +14,7 @@ import {
   getEventDataService,
   getFormattedEventCardData,
   WebsiteCommonEventFilterQuery,
+  WebsiteListingEventFilterQuery,
   formatEventDataforDetailsPage,
   getFormattedEventDateTimeByIdService,
 } from "../../../services/EventServices.js";
@@ -75,7 +76,7 @@ const getAllOnlineEvents = async (req, res) => {
     let EventFilterfilterQuery = {
       // _id: { $in: EventIds },
       OnlineEventFlag: IsOnlineEvent.Yes,
-      ...WebsiteCommonEventFilterQuery,
+      ...WebsiteListingEventFilterQuery,
     };
 
     if (category_id) {
@@ -167,7 +168,7 @@ const getAllFeaturedEvents = async (req, res) => {
     let EventFilterfilterQuery = {
       // _id: { $in: EventIds },
       FeaturedEventFlag: isEventFeatured.Yes,
-      ...WebsiteCommonEventFilterQuery,
+      ...WebsiteListingEventFilterQuery,
     };
 
     if (category_id) {
@@ -258,7 +259,7 @@ const getAllUpcomingEvents = async (req, res) => {
 
     let EventFilterfilterQuery = {
       // _id: { $in: EventIds },
-      ...WebsiteCommonEventFilterQuery,
+      ...WebsiteListingEventFilterQuery,
     };
 
     if (category_id) {
@@ -346,7 +347,7 @@ const getLiveEventsTour = async (req, res) => {
           const Tour_id = tourData._doc._id;
           let EventFilterfilterQuery = {
             EventTour_id: Tour_id,
-            ...WebsiteCommonEventFilterQuery,
+            ...WebsiteListingEventFilterQuery,
           };
 
           const EventsData = await getEventDataService(EventFilterfilterQuery);
@@ -407,7 +408,7 @@ const getLiveEventTourDetailsbyId = async (req, res) => {
 
     let EventFilterfilterQuery = {
       EventTour_id: event_Tour_id,
-      ...WebsiteCommonEventFilterQuery,
+      ...WebsiteListingEventFilterQuery,
     };
 
     const TourEventsData = await getEventDataService(EventFilterfilterQuery);
@@ -527,7 +528,7 @@ const getEventDetailsById = async (req, res) => {
     if (VenueEventFlag == IsVenueAvailable.Yes) {
       const venueFilterQuery = {
         _id: { $ne: event_id },
-        ...WebsiteCommonEventFilterQuery,
+        ...WebsiteListingEventFilterQuery,
         venue_id: venue_id,
       };
       const sameVenueEvents = await getEventDataService(venueFilterQuery);
@@ -542,7 +543,7 @@ const getEventDetailsById = async (req, res) => {
       const categoryFilterQuery = {
         "EventCategories.category_id": { $in: categoryIds },
         _id: { $ne: event_id },
-        ...WebsiteCommonEventFilterQuery,
+        ...WebsiteListingEventFilterQuery,
       };
       const sameCategoryEvents = await getEventDataService(categoryFilterQuery);
       const formattedCategoryEvents = await getFormattedEventCardData(
@@ -558,7 +559,7 @@ const getEventDetailsById = async (req, res) => {
       const artistFilterQuery = {
         "EventArtist.artist_id": { $in: artistIds },
         _id: { $ne: event_id },
-        ...WebsiteCommonEventFilterQuery,
+        ...WebsiteListingEventFilterQuery,
       };
       const sameArtistEvents = await getEventDataService(artistFilterQuery);
       const formattedArtistEvents = await getFormattedEventCardData(
@@ -574,7 +575,7 @@ const getEventDetailsById = async (req, res) => {
       const genreFilterQuery = {
         "EventGenre.genre_id": { $in: genreIds },
         _id: { $ne: event_id },
-        ...WebsiteCommonEventFilterQuery,
+        ...WebsiteListingEventFilterQuery,
       };
       const sameGenreEvents = await getEventDataService(genreFilterQuery);
       const formattedGenreEvents = await getFormattedEventCardData(
