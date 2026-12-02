@@ -611,6 +611,7 @@ const formatEventDataforDetailsPage = async (EventData) => {
     EventFaqs: EventData._doc.EventFAQs,
     EventTermsConditions: EventData._doc.EventTermsCondition,
     categoryName,
+    EventType: EventDataType,
     VenueEventFlag,
     OnlineEventFlag,
     VenueToBeAnnounced,
