@@ -43,6 +43,18 @@ import { WebisteBase_Url, ServerBase_Url } from "../../../config/index.js";
 import { isProduction } from "../../../config/index.js";
 import path from "path";
 import { encrypt, decrypt } from "../../../helpers/encryptionUtils.js";
+import {
+  getPaymentGateway,
+  getRazorpayCredentials,
+  getRazorpayClient,
+  toPaise,
+  isValidCheckoutSignature,
+  isValidWebhookSignature,
+} from "../../../helpers/razorpay.js";
+import {
+  ConfirmResult,
+  confirmRazorpayPayment,
+} from "../../../services/RazorpayPaymentServices.js";
 
 const generateHash = (
   key,
@@ -135,6 +147,40 @@ const redirectToFailurePage = (res, txnid, error, error_Message) =>
     )}`,
   );
 
+// Creates the Razorpay order for a booking and returns what Checkout needs on the website
+const createRazorpayOrder = async (
+  BookingData,
+  { amount, firstname, email, phone, txnid },
+) => {
+  const { keyId } = getRazorpayCredentials();
+  const client = getRazorpayClient();
+
+  const order = await client.orders.create({
+    amount: toPaise(amount),
+    currency: "INR",
+    receipt: BookingData._doc.Booking_id,
+    notes: { Booking_id: BookingData._doc.Booking_id, txnid },
+  });
+
+  await EventBookings.updateOne(
+    { _id: BookingData._doc._id },
+    { razorpay_order_id: order.id },
+  );
+
+  return {
+    gateway: "razorpay",
+    keyId,
+    orderId: order.id,
+    amount: order.amount,
+    currency: order.currency,
+    name: "Eventing Club",
+    description: "Event Ticket Booking",
+    prefill: { name: firstname, email, contact: String(phone) },
+    Booking_id: BookingData._doc._id,
+    txnid,
+  };
+};
+
 // Throws if the booking or any required payment field is missing
 const createPayment = async (Booking_id) => {
   if (!Booking_id) {
@@ -162,6 +208,16 @@ const createPayment = async (Booking_id) => {
 
   if (!amount || !firstname || !email || !phone || !txnid) {
     throw new Error("Booking is missing required payment fields");
+  }
+
+  if (getPaymentGateway() === "razorpay") {
+    return createRazorpayOrder(BookingData, {
+      amount,
+      firstname,
+      email,
+      phone,
+      txnid,
+    });
   }
 
   const { key, salt } = getPayuCredentials();
@@ -704,9 +760,130 @@ const paymentFailed = async (req, res) => {
   }
 };
 
+// Called by the website after the Razorpay Checkout popup reports success.
+// The signature proves Razorpay issued this payment for this order; the payment is then
+// re-fetched from Razorpay so the amount and order are checked against our booking.
+const razorpayVerifyPayment = async (req, res) => {
+  try {
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } =
+      req.body || {};
+
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      return sendResponse(res, 400, true, "All fields are required");
+    }
+
+    if (
+      !isValidCheckoutSignature({
+        orderId: razorpay_order_id,
+        paymentId: razorpay_payment_id,
+        signature: razorpay_signature,
+      })
+    ) {
+      console.error(
+        `Razorpay signature mismatch for order ${razorpay_order_id}`,
+      );
+      return sendResponse(res, 400, true, "Payment could not be verified");
+    }
+
+    const payment = await getRazorpayClient().payments.fetch(
+      razorpay_payment_id,
+    );
+
+    // "authorized" is accepted because auto-capture follows within seconds; a signed
+    // checkout response means the customer's payment went through.
+    if (
+      payment.order_id !== razorpay_order_id ||
+      !["captured", "authorized"].includes(payment.status)
+    ) {
+      console.error(
+        `Razorpay payment ${razorpay_payment_id} is ${payment.status} for order ${payment.order_id}, expected ${razorpay_order_id}`,
+      );
+      return sendResponse(res, 400, true, "Payment was not successful");
+    }
+
+    const { result, booking } = await confirmRazorpayPayment(payment);
+
+    if (
+      result === ConfirmResult.Confirmed ||
+      result === ConfirmResult.AlreadyBooked
+    ) {
+      return sendResponse(res, 200, false, "Payment verified", {
+        Booking_id: booking._id,
+        txnid: booking.Transaction_id,
+        amount: String(Number(payment.amount) / 100),
+        paymentmode: payment.method,
+      });
+    }
+
+    if (result === ConfirmResult.AmountMismatch) {
+      return sendResponse(
+        res,
+        400,
+        true,
+        "Payment amount does not match the booking",
+      );
+    }
+    if (result === ConfirmResult.NotInProcess) {
+      return sendResponse(
+        res,
+        409,
+        true,
+        "Booking is no longer awaiting payment",
+      );
+    }
+    return sendResponse(res, 404, true, "Booking Not Found");
+  } catch (error) {
+    console.error("Error verifying Razorpay payment:", error);
+    return sendResponse(res, 500, true, "Internal Server Error");
+  }
+};
+
+// Razorpay -> server notification. This is what confirms the booking when the customer
+// pays but closes the tab before the website can call razorpayVerifyPayment.
+// Needs the raw body (captured in index.js) because the signature is over the exact bytes.
+const razorpayWebhook = async (req, res) => {
+  try {
+    const signature = req.headers["x-razorpay-signature"];
+    if (!isValidWebhookSignature(req.rawBody, signature)) {
+      console.error("Razorpay webhook signature mismatch");
+      return res.status(400).json({ error: true, message: "Invalid signature" });
+    }
+
+    const { event, payload } = req.body || {};
+
+    // A failed attempt is not final: the customer can retry inside the same Checkout popup,
+    // and unpaid bookings are released by the cron. Nothing to change here.
+    if (event === "payment.failed") {
+      const failed = payload?.payment?.entity;
+      console.log(
+        `Razorpay payment.failed for order ${failed?.order_id}: ${failed?.error_description || "no description"}`,
+      );
+      return res.status(200).json({ received: true });
+    }
+
+    if (event === "payment.captured" || event === "order.paid") {
+      const payment = payload?.payment?.entity;
+      if (payment?.id && payment?.order_id) {
+        const { result } = await confirmRazorpayPayment(payment);
+        console.log(
+          `Razorpay webhook ${event} for payment ${payment.id}: ${result}`,
+        );
+      }
+    }
+
+    return res.status(200).json({ received: true });
+  } catch (error) {
+    // Non-2xx makes Razorpay retry the webhook
+    console.error("Error handling Razorpay webhook:", error);
+    return res.status(500).json({ error: true, message: "Internal Server Error" });
+  }
+};
+
 export {
   BookEventTicketsByCustomer,
   createPaymentRoute,
   paymentSuccess,
   paymentFailed,
+  razorpayVerifyPayment,
+  razorpayWebhook,
 };

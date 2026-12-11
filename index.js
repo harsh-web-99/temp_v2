@@ -88,7 +88,14 @@ if (cluster.isMaster) {
   const app = express();
   // app.use(express.json());
   app.use(bodyParser.urlencoded({ extended: true }));
-  app.use(bodyParser.json());
+  // Keep the raw bytes: Razorpay webhook signatures are computed over the exact body
+  app.use(
+    bodyParser.json({
+      verify: (req, res, buf) => {
+        req.rawBody = buf;
+      },
+    })
+  );
 
   // Enable CORS
   app.use(

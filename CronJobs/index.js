@@ -20,6 +20,10 @@ import fs from "fs/promises";
 import { getAsiaCalcuttaCurrentDateTimeinIsoFormat } from "../helpers/DateTime.js";
 import { getEventBookingsDataService } from "../services/EventBookingServices.js";
 import { EventTickets, EventBookings } from "../models/AllModels.js";
+import {
+  confirmRazorpayPayment,
+  findSuccessfulPaymentForOrder,
+} from "../services/RazorpayPaymentServices.js";
 
 let isJobRunning = false;
 let isPromocodeJobRunning = false;
@@ -199,6 +203,31 @@ const releasePendingBookingTickets = async () => {
 
     await Promise.all(
       InProcessBookingData.map(async (bookingData) => {
+        // A Razorpay booking may have been paid without our server hearing about it yet
+        // (tab closed, webhook delayed). Ask Razorpay before throwing the booking away.
+        if (bookingData._doc.razorpay_order_id) {
+          try {
+            const paidPayment = await findSuccessfulPaymentForOrder(
+              bookingData._doc.razorpay_order_id
+            );
+            if (paidPayment) {
+              const { result } = await confirmRazorpayPayment(paidPayment);
+              console.log(
+                `Booking ${bookingData._doc.Booking_id} was paid on Razorpay, not released (${result})`
+              );
+              return;
+            }
+          } catch (error) {
+            // If Razorpay can't be reached, keep the booking for the next run rather
+            // than risk deleting a paid one
+            console.error(
+              `Could not check Razorpay for booking ${bookingData._doc.Booking_id}, skipping release:`,
+              error?.error?.description || error?.message || error
+            );
+            return;
+          }
+        }
+
         // Delete only if still InProcess, so a booking paid in the meantime is kept
         // and each booking's tickets are released exactly once
         const releasedBooking = await EventBookings.findOneAndDelete({

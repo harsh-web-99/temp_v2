@@ -49,6 +49,9 @@ const EventBookingSchema = new mongoose.Schema({
   error_Message: { type: String },
   payment_source: { type: String },
   net_amount_debit: { type: String },
+  // Razorpay
+  razorpay_order_id: { type: String, index: true },
+  razorpay_payment_id: { type: String },
 });
 
 const EventBookings = mongoose.model("EventBookings", EventBookingSchema);
