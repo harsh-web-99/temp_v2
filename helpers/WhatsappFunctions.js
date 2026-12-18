@@ -37,17 +37,28 @@ const AISENSY_USER_NAME = "Eventing Club Customer";
 
 // destination takes the country code; templateParams must be strings and match the
 // number of variables in the campaign's template.
-const buildAisensyPayload = (mobileNumber, campaignName, bodyValues = []) => ({
+const buildAisensyPayload = (
+  mobileNumber,
+  campaignName,
+  bodyValues = [],
+  extraPayload = {},
+) => ({
   apiKey: process.env.AISENSY_API_KEY,
   campaignName,
   destination: `+91${mobileNumber}`,
   userName: AISENSY_USER_NAME,
   templateParams: bodyValues.map(toTemplateValue),
+  ...extraPayload,
 });
 
 // Returns true if the message was handed to AiSensy, false if AiSensy is not the
 // provider / not configured for this message (caller then uses Interakt).
-const sendViaAisensy = (mobileNumber, campaignEnvName, bodyValues = []) => {
+const sendViaAisensy = (
+  mobileNumber,
+  campaignEnvName,
+  bodyValues = [],
+  extraPayload = {},
+) => {
   if (getWhatsappProvider() !== "aisensy") return false;
 
   const campaignName = process.env[campaignEnvName];
@@ -60,7 +71,7 @@ const sendViaAisensy = (mobileNumber, campaignEnvName, bodyValues = []) => {
 
   const maskedNumber = `******${String(mobileNumber).slice(-4)}`;
   const payload = JSON.stringify(
-    buildAisensyPayload(mobileNumber, campaignName, bodyValues),
+    buildAisensyPayload(mobileNumber, campaignName, bodyValues, extraPayload),
   );
 
   const req = https.request(
@@ -172,10 +183,22 @@ const sendWhatsappTemplate = (
 
 // "{{1}} is your verification code." + Copy code button
 const sendOtpWhatsapp = (mobileNumber, OTP) => {
-  // AiSensy's docs do not describe how the OTP's Copy-code button value is passed, so
-  // OTP goes through AiSensy only once AISENSY_CAMPAIGN_OTP is set (after its template
-  // is approved and tested); until then OTP stays on Interakt.
-  if (sendViaAisensy(mobileNumber, AisensyCampaignEnv.Otp, [OTP])) return;
+  // AiSensy login_otp is an authentication template: the code goes in the body AND in
+  // the Copy-code button (WhatsApp's standard button-parameter format). OTP uses
+  // AiSensy only when AISENSY_CAMPAIGN_OTP is set; otherwise it stays on Interakt.
+  if (
+    sendViaAisensy(mobileNumber, AisensyCampaignEnv.Otp, [OTP], {
+      buttons: [
+        {
+          type: "button",
+          sub_type: "url",
+          index: "0",
+          parameters: [{ type: "text", text: String(OTP) }],
+        },
+      ],
+    })
+  )
+    return;
   sendWhatsappTemplate(mobileNumber, WhatsappTemplates.Otp, [OTP], {
     0: [String(OTP)],
   });
