@@ -693,6 +693,22 @@ const updateEventTicketbyId = async (req, res) => {
       return sendResponse(res, 404, true, "Event Ticket not found");
     }
 
+    // The price is fixed once a ticket is created, for every role (super admin, organizer, ...).
+    // Re-sending the unchanged price is accepted so older clients that still include it can
+    // keep editing the other fields; any different price is refused.
+    if (
+      Price !== undefined &&
+      Price !== null &&
+      Number(Price) !== Number(isEventTicketExists.Price)
+    ) {
+      return sendResponse(
+        res,
+        409,
+        true,
+        "Ticket price cannot be changed after the ticket is created. Create a new ticket for a different price."
+      );
+    }
+
     // Name can only be changed while the ticket is disabled, and must stay unique for the date
     let updatedTicketName;
     if (Name !== undefined) {
@@ -783,8 +799,7 @@ const updateEventTicketbyId = async (req, res) => {
     if (updatedTicketName) isEventTicketExists.Name = updatedTicketName;
     if (Description) isEventTicketExists.Description = Description;
     if (Quantity) isEventTicketExists.Quantity = Quantity;
-    // 0 is a valid price (free tickets)
-    if (Price !== undefined && Price !== null) isEventTicketExists.Price = Price;
+    // Price is intentionally not updated here (see the check above)
     if (BookingMaxLimit) isEventTicketExists.BookingMaxLimit = BookingMaxLimit;
 
     // Save the updated event ticket
